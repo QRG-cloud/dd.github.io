@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>职场飞升记：智能对战版</title>
+    <style>
+        :root {
+            --bg-color: #1a1a2e;
+            --panel-bg: #16213e;
+            --accent: #e94560;
+            --crazy: #8e44ad;
+            --text-main: #e0e0e0;
+            --text-sub: #a0a0a0;
+            --highlight: #fcdab7;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+        }
+
+        #app {
+            width: 100%; height: 100%; max-width: 600px;
+            background: var(--panel-bg); position: relative;
+            overflow: hidden; display: flex; flex-direction: column;
+        }
+
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--panel-bg); display: flex; flex-direction: column;
+            padding: 20px; box-sizing: border-box; z-index: 10;
+            overflow-y: auto; -webkit-overflow-scrolling: touch;
+        }
+
+        h1 { margin-top: 0; text-align: center; font-size: 1.5rem; color: white; margin-bottom: 20px;}
+
+        /* 顶部按钮 */
+        .top-restart-btn {
+            position: absolute; top: 10px; right: 10px;
+            background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255,255,255,0.2);
+            padding: 5px 10px; border-radius: 20px; font-size: 0.8rem; color: #aaa;
+            cursor: pointer; z-index: 50;
+        }
+
+        /* 卡片样式 */
+        .class-card {
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 15px; padding: 20px; border-radius: 12px;
+            cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2); position: relative; overflow: hidden;
+        }
+        .class-card:active { transform: scale(0.98); background: rgba(255,255,255,0.15); }
+        .class-info h3 { margin: 0 0 8px 0; color: var(--highlight); font-size: 1.2rem; }
+        .class-info p { margin: 0; font-size: 0.9rem; color: var(--text-sub); line-height: 1.4; }
+        .class-icon { font-size: 2.5rem; margin-left: 15px; }
+        
+        .card-dark { border: 1px solid var(--crazy); background: linear-gradient(135deg, rgba(30,0,30,0.5), rgba(0,0,0,0.8)); }
+        .card-dark h3 { color: #d7bde2; text-shadow: 0 0 5px var(--crazy); }
+
+        /* 属性栏 */
+        .hud {
+            background: rgba(0,0,0,0.3); padding: 10px 15px;
+            display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
+            font-size: 0.85rem; border-bottom: 1px solid #333; flex-shrink: 0; 
+            padding-right: 60px;
+        }
+        .stat-item { display: flex; align-items: center; gap: 5px; }
+        .stat-val { font-weight: bold; color: var(--accent); }
+
+        /* 发疯条 */
+        .insanity-bar-container {
+            grid-column: span 3; display: flex; align-items: center; gap: 10px;
+            margin-top: 5px; color: #d7bde2; font-size: 0.8rem;
+            opacity: 0.3; transition: opacity 0.3s;
+        }
+        .insanity-active { opacity: 1; }
+        .i-bar-bg { flex: 1; height: 6px; background: #333; border-radius: 3px; overflow: hidden; }
+        .i-bar-fill { height: 100%; background: var(--crazy); width: 0%; transition: width 0.3s; box-shadow: 0 0 8px var(--crazy); }
+
+        /* 战场 */
+        .stage {
+            flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            min-height: 200px;
+        }
+        .enemy-display { text-align: center; animation: float 3s infinite ease-in-out; transition: opacity 0.3s;}
+        .enemy-emoji { font-size: 5rem; margin-bottom: 10px; display: block;}
+        .enemy-hp-bar { width: 150px; height: 8px; background: #555; border-radius: 4px; overflow: hidden; margin: 5px auto;}
+        .enemy-hp-fill { height: 100%; background: var(--accent); width: 100%; transition: width 0.3s; }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        /* 题目区域 */
+        .question-box {
+            background: #fff; color: #222; width: 100%;
+            border-radius: 12px 12px 0 0; padding: 20px; box-sizing: border-box;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.5); animation: slideUp 0.3s ease-out; flex-shrink: 0;
+        }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        
+        .q-tag { background: #333; color: white; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; display: inline-block; margin-bottom: 5px; }
+        .q-text { font-weight: bold; margin-bottom: 15px; font-size: 1.1rem; line-height: 1.5; }
+        
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        .opt-btn {
+            background: #f5f5f5; border: 1px solid #ddd; padding: 15px;
+            border-radius: 8px; text-align: left; cursor: pointer; font-size: 1rem; color: #333;
+            transition: all 0.1s; position: relative; overflow: hidden;
+        }
+        .opt-btn:active { background: #e0e0e0; transform: scale(0.98); }
+
+        /* 奖励与结算 */
+        #reward-screen { background: rgba(0,0,0,0.95); justify-content: center; display: none; }
+        .reward-card {
+            background: linear-gradient(135deg, #2c3e50, #000);
+            border: 2px solid #444; padding: 15px; margin-bottom: 15px; border-radius: 10px; cursor: pointer;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        
+        #end-screen { text-align: center; display: none; }
+        .restart-btn {
+            background: var(--accent); border: none; padding: 15px 40px; color: white; font-size: 1.2rem;
+            border-radius: 30px; margin-top: 30px; font-weight: bold; width: 80%; cursor: pointer;
+        }
+        
+        .dmg-text {
+            position: absolute; font-size: 2rem; font-weight: bold;
+            animation: popFade 0.8s forwards; pointer-events: none; z-index: 100;
+            text-shadow: 2px 2px 0 #000;
+        }
+        @keyframes popFade { 0% { opacity: 1; transform: scale(0.5); } 100% { opacity: 0; transform: scale(1.5) translateY(-50px); } }
+        .dead-anim { animation: shrinkAndRotate 0.5s forwards; }
+        @keyframes shrinkAndRotate { 0% { transform: scale(1) rotate(0); opacity:1; } 100% { transform: scale(0) rotate(180deg); opacity:0; } }
+
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <!-- 1. 角色选择 -->
+    <div id="start-screen" class="screen">
+        <h1>选择你的职场人设</h1>
+        <div id="class-list"></div>
+    </div>
+
+    <!-- 2. 游戏主界面 -->
+    <div id="game-ui" class="screen" style="display:none; padding:0; overflow: hidden;">
+        <div class="top-restart-btn" onclick="Game.reset()">🔄 重开</div>
+
+        <!-- 属性栏 -->
+        <div class="hud">
+            <div class="stat-item"><span style="font-size:1.2em">❤️</span> <span id="ui-hp" class="stat-val" style="color:#2ecc71">100</span></div>
+            <div class="stat-item"><span style="font-size:1.2em">⚔️</span> <span id="ui-atk" class="stat-val" style="color:#e74c3c">10</span></div>
+            <div class="stat-item"><span style="font-size:1.2em">🏆</span> <span id="ui-level" class="stat-val">1</span></div>
+            
+            <div id="insanity-container" class="insanity-bar-container">
+                <span>😈 发疯值 <span id="ui-insanity-val">0</span>%</span>
+                <div class="i-bar-bg"><div id="ui-insanity-fill" class="i-bar-fill"></div></div>
+            </div>
+        </div>
+
+        <!-- 战场 -->
+        <div class="stage">
+            <div class="enemy-display" id="enemy-container">
+                <div id="enemy-emoji" class="enemy-emoji">🦖</div>
+                <div style="font-weight:bold; font-size:1.2rem; margin-bottom:5px;" id="enemy-name">甲方暴龙</div>
+                <div class="enemy-hp-bar"><div id="enemy-hp-fill" class="enemy-hp-fill"></div></div>
+                <div style="font-size:0.8rem; color:#aaa;">HP: <span id="enemy-hp-text">50</span></div>
+            </div>
+        </div>
+
+        <!-- 题目 -->
+        <div class="question-box">
+            <div class="q-tag" id="q-tag">情商</div>
+            <div class="q-text" id="q-text">题目加载中...</div>
+            <div class="options" id="q-options"></div>
+            <div style="text-align:right; font-size:0.8rem; color:#aaa; margin-top:5px;">剩余题库: <span id="deck-count">0</span></div>
+        </div>
+    </div>
+
+    <!-- 3. 强化选择 -->
+    <div id="reward-screen" class="screen">
+        <h2 style="text-align:center; color:#fcdab7; margin-bottom:10px;">🎉 击败对手！</h2>
+        <p style="text-align:center; color:#ccc; margin-bottom:20px;">战利品选择：</p>
+        <div id="reward-list" style="width:100%"></div>
+    </div>
+
+    <!-- 4. 结算 -->
+    <div id="end-screen" class="screen">
+        <h1 style="font-size:2.5rem; margin-bottom:10px;">离职结算</h1>
+        <div id="end-rank" style="font-size:1.8rem; color:#fcdab7; margin-bottom:20px;">职场路人</div>
+        
+        <div style="background:rgba(255,255,255,0.1); padding:20px; border-radius:10px; text-align:left; width:100%; box-sizing:border-box;">
+            <p>最终流派：<span id="end-class" style="float:right; color:white;">-</span></p>
+            <p>最终得分：<span id="end-score" style="float:right; color:#f1c40f;">0</span></p>
+            <p>止步层数：<span id="end-level" style="float:right; color:#2ecc71;">0</span></p>
+            <p id="end-extra" style="display:none; color:#d7bde2; text-align:center; margin-top:10px;">😈 最终发疯值: <span id="end-insanity"></span>%</p>
+        </div>
+
+        <button class="restart-btn" onclick="Game.reset()">🔄 重新投递简历</button>
+    </div>
+</div>
+
+<script>
+const CLASSES = [
+    { id: 'smooth', name: '圆滑型', icon: '💧', desc: 'HP较高，自带减伤', stats: { hp: 130, atk: 15, crit: 5 }, passive: '减伤20%：高情商护体' },
+    { id: 'tech', name: '技术型', icon: '💻', desc: '逻辑/技能题 伤害翻倍', stats: { hp: 90, atk: 28, crit: 10 }, passive: '逻辑暴击：靠实力说话' },
+    { id: 'manage', name: '向上管理', icon: '🚀', desc: '领导题伤害高且吸血', stats: { hp: 100, atk: 20, crit: 15 }, passive: '老板加成：汇报能回血' },
+    { id: 'social', name: '人情世故', icon: '🤝', desc: '关系类题目 必暴击', stats: { hp: 110, atk: 12, crit: 30 }, passive: '人脉爆发：关系户的威力' },
+    { id: 'dark', name: '职业牛马', icon: '🤡', desc: '发疯才能变强 (黑化版)', stats: { hp: 150, atk: 15, crit: 0 }, passive: '黑化：选发疯选项得高分，自带发疯值系统' }
+];
+
+const QUESTIONS = [
+    // 包含所有类别的混合题库
+    { cat: "领导", q: "下班前5分钟，老板突然让你开会。", opts: ["好的，我马上来。", "稍微等一下，我存个档。", "直接背起包：'我下班了，有事明天说。'"], correct: 0, crazyIdx: 2 },
+    { cat: "同事", q: "同事把自己的活推给你，说'能者多劳'。", opts: ["微笑着拒绝。", "发个'?'，然后不回。", "当众大喊：'你自己是废人吗？'"], correct: 1, crazyIdx: 2 },
+    { cat: "领导", q: "老板在会上激情发言：'虽然我们没有加班费，但我们有梦想！'", opts: ["疯狂鼓掌，表示认同。", "低头记笔记，假装没听到。", "举手提问：'那梦想能抵扣房贷吗？'"], correct: 0, crazyIdx: 2 },
+    { cat: "同事", q: "隔壁桌同事每天早上到工位都要先叹气五分钟。", opts: ["戴上降噪耳机。", "关切地问一句：'压力很大吗？'", "跟着他一起叹气，比他声音还大，并在最后加一声惨叫。"], correct: 1, crazyIdx: 2 },
+    { cat: "客户", q: "客户发来一段60秒的语音，背景全是风声。", opts: ["转换成文字试试。", "礼貌回复：'不好意思没听清，能打字吗？'", "回发一段60秒的沉默语音给他。"], correct: 1, crazyIdx: 2 },
+    { cat: "工作分配", q: "领导说：'这个项目虽然不是你的KPI，但是个很好的锻炼机会。'", opts: ["谢谢领导信任，我努力试试。", "我现在手头有点紧，怕顾不过来。", "既然是锻炼，那不仅不给钱，我是不是还得给公司交健身费？"], correct: 0, crazyIdx: 2 },
+    { cat: "技能", q: "电脑突然死机，文档没保存，三小时心血白费。", opts: ["深呼吸，凭借记忆重写。", "找IT看看能不能恢复。", "对着黑屏双手合十，开始做法超度这台电脑。"], correct: 1, crazyIdx: 2 },
+    { cat: "大饼", q: "老板说：'只要公司上市，在座的各位都是元老。'", opts: ["充满干劲，表示一定全力以赴。", "默默算一下还要熬多少年。", "那是，毕竟没熬到上市的都成先烈了。"], correct: 0, crazyIdx: 2 },
+    { cat: "评价", q: "绩效面谈时，领导说你'缺乏狼性'。", opts: ["我会反思，加强执行力。", "点头称是，表示会改进。", "确实，毕竟您给的是喂狗的工资。"], correct: 0, crazyIdx: 2 },
+    { cat: "团建", q: "周末团建去农家乐，老板提议大家一起包饺子。", opts: ["积极参与，抢着擀皮。", "在旁边帮忙递盘子。", "把硬币包进每一个饺子里，崩掉老板的牙。"], correct: 0, crazyIdx: 2 },
+    { cat: "薪资", q: "发工资日，发现扣了一笔莫名其妙的'乐捐款'。", opts: ["私下问问人事怎么回事。", "算了，反正没多少钱。", "在公司群发收款码：'我也乐捐，谁给我转点？'"], correct: 0, crazyIdx: 2 },
+    { cat: "加班", q: "半夜十二点，工作群里还有人在发日报。", opts: ["假装睡着了没看见。", "发个'辛苦了'的表情包。", "发个'殡仪馆火化预约电话'进去，问谁需要。"], correct: 0, crazyIdx: 2 },
+    { cat: "领导", q: "老板让你把Word文档里的图片一张张另存为下来，共有500张。", opts: ["好的，这就开始弄。", "搜索一下有没有批量提取的方法。", "把文档打印出来，把图片剪下来贴老板脸上。"], correct: 1, crazyIdx: 2 },
+    { cat: "同事", q: "开会时，旁边同事一直在抖腿，桌子都在震。", opts: ["忍耐，尽量忽视。", "悄悄按住他的腿示意一下。", "跟着他的节奏一起抖，把会议室抖成迪厅。"], correct: 1, crazyIdx: 2 },
+    { cat: "客户", q: "客户说：'Logo再大一点，同时要留白多一点。'", opts: ["尝试微调并解释设计规范。", "好的，我出两个版本给您看。", "建议客户买个放大镜贴在屏幕上。"], correct: 1, crazyIdx: 2 },
+    { cat: "技能", q: "写的代码上线后出现离谱Bug，老板正在赶来的路上。", opts: ["立刻回滚版本。", "准备好复盘报告和背锅姿势。", "当场拔掉服务器电源，物理消灭Bug。"], correct: 0, crazyIdx: 2 },
+    { cat: "评价", q: "360度环评，系统让你给讨厌的同事打分。", opts: ["客观评价，对事不对人。", "全打满分，做个老好人。", "在评语栏写满'阿弥陀佛'，超度他。"], correct: 1, crazyIdx: 2 },
+    { cat: "工作分配", q: "周五下午4点，领导突然拉了个群说有个紧急项目。", opts: ["回复'收到'，准备加班。", "假装在忙别的，晚点回复。", "迅速退群，并拉黑群主。"], correct: 0, crazyIdx: 2 },
+    { cat: "大饼", q: "老板说：'年轻人不要太计较钱，要看重成长空间。'", opts: ["您说得对，经验最重要。", "我也想，但房东只认钱。", "我的成长空间已经被贫穷填满了，挤不下了。"], correct: 0, crazyIdx: 2 },
+    { cat: "领导", q: "电梯里只有你和老板，老板问：'你觉得公司最近氛围怎么样？'", opts: ["挺好的，大家都很积极。", "大家都挺忙的。", "像极了ICU，虽然安静但都在垂死挣扎。"], correct: 0, crazyIdx: 2 },
+    { cat: "薪资", q: "同事偷偷问你发了多少年终奖。", opts: ["含糊其辞：'没多少，也就那样。'", "根据保密协议，不方便说。", "拿出一个破碗：'还差两块钱就能买个馒头了。'"], correct: 1, crazyIdx: 2 },
+    { cat: "同事", q: "茶水间冰箱里的酸奶又被偷喝了。", opts: ["在群里问一声。", "算了，下次贴个名字。", "往新酸奶里加点强效泻药，并在瓶身写上'好死'。"], correct: 1, crazyIdx: 2 },
+    { cat: "加班", q: "因为甲方一个错别字，全组人被留下来等到凌晨2点。", opts: ["配合修改，毫无怨言。", "虽然不爽，但还是等吧。", "把甲方的名字刻在工位的仙人掌上，天天扎。"], correct: 1, crazyIdx: 2 },
+    { cat: "客户", q: "客户发来一张极其模糊的截图，让你照着做。", opts: ["问客户要原图。", "尽力猜测并还原。", "发回去一张马赛克，说这是设计理念。"], correct: 0, crazyIdx: 2 },
+    { cat: "技能", q: "做PPT时，领导要求用'这种红色，但要那种蓝色的感觉'。", opts: ["尝试使用渐变色。", "多做几个方案让他选。", "建议领导去眼科挂个急诊。"], correct: 1, crazyIdx: 2 },
+    { cat: "团建", q: "年会抽奖，特等奖是'与老板共进午餐一次'。", opts: ["虽然不想要，但还是假装期待。", "希望能抽到别人。", "抽中后当场转卖：'倒贴五百，谁要谁拿走！'"], correct: 0, crazyIdx: 2 },
+    { cat: "评价", q: "领导说你最近'情绪不高'，是不是对公司有意见。", opts: ["没有，只是最近家里有点事。", "我会调整状态的。", "既然你看出来了，那我就不演了，摊牌了。"], correct: 1, crazyIdx: 2 },
+    { cat: "工作分配", q: "离职同事留下一堆烂摊子，领导指名让你接手。", opts: ["好的，我梳理一下。", "这个工作量有点大，可能需要协助。", "建议直接报警，算他破坏公司财产。"], correct: 1, crazyIdx: 2 },
+    { cat: "领导", q: "老板在群里艾特所有人：'收到请回复'，内容是他的自拍。", opts: ["收到，老板真帅。", "收到。", "回复：'退订'。"], correct: 0, crazyIdx: 2 },
+    { cat: "同事", q: "开会时，某同事不停地按圆珠笔，咔哒咔哒响个不停。", opts: ["盯着他看一眼。", "在纸上写'请安静'递给他。", "抢过他的笔，折断，扔进垃圾桶。"], correct: 0, crazyIdx: 2 },
+    { cat: "大饼", q: "老板说：'公司现在困难，大家共克时艰，以后不会亏待你们。'", opts: ["理解公司难处，不离不弃。", "默默打开招聘软件。", "老板您先把车卖了，让我们看看诚意。"], correct: 1, crazyIdx: 2 },
+    { cat: "客户", q: "客户半夜打电话，接通后说打错了。", opts: ["没关系，早点休息。", "挂断继续睡。", "立刻回拨十个电话，然后说'我也打错了'。"], correct: 1, crazyIdx: 2 },
+    { cat: "薪资", q: "公司宣布取消餐补，理由是'提倡健康断食'。", opts: ["接受公司的安排。", "私下吐槽两句。", "去老板办公室门口啃树皮。"], correct: 0, crazyIdx: 2 },
+    { cat: "技能", q: "Excel表格公式报错，怎么都查不出原因。", opts: ["上网搜教程，逐步排查。", "重做一遍表格。", "手动填入假数据，只要结果是对的，过程不重要。"], correct: 0, crazyIdx: 2 },
+    { cat: "加班", q: "你刚关电脑准备走，领导问：'这么早就走啊？'", opts: ["事情做完了，先回去了。", "是不是还有什么事？", "怎么，公司晚上的电费我不耗点您难受？"], correct: 1, crazyIdx: 2 },
+    { cat: "领导", q: "老板让你去买咖啡，但没给你钱。", opts: ["先垫付，回头报销。", "假装忘记，没去买。", "去茶水间接一杯自来水，加点墨水端给他。"], correct: 0, crazyIdx: 2 },
+    { cat: "同事", q: "同事发朋友圈抱怨工作累，却把你屏蔽了，你是通过别人看到的。", opts: ["装作不知道。", "无所谓，反正不熟。", "截图发群里并艾特他：'辛苦了，大家都看在眼里。'"], correct: 0, crazyIdx: 2 },
+    { cat: "客户", q: "客户要求周报必须用PPT写，还得有动画效果。", opts: ["好的，提升汇报质量。", "跟客户沟通Word更清晰。", "做一个全屏闪烁的PPT，以此诱发他的光敏性癫痫。"], correct: 1, crazyIdx: 2 },
+    { cat: "评价", q: "领导批评你：'不要总等着指令，要有主观能动性。'", opts: ["好的，我会多思考。", "明白，会主动汇报。", "我的主观能动性告诉我，我现在该回家了。"], correct: 0, crazyIdx: 2 },
+    { cat: "团建", q: "团建玩真心话大冒险，输了要评价在场一位异性。", opts: ["选个优点夸一下。", "选大冒险喝酒。", "指着老板说：'我觉得你假发片歪了。'"], correct: 0, crazyIdx: 2 },
+    { cat: "工作分配", q: "明明是你做的方案，汇报时领导说是他的想法。", opts: ["沉默，只要项目过就行。", "私下跟领导暗示一下。", "当场补充：'对，特别是这处笔误，充分体现了领导的风格。'"], correct: 0, crazyIdx: 2 },
+    { cat: "大饼", q: "老板说：'我们要打造狼性团队，末位淘汰。'", opts: ["感受到危机感，努力工作。", "默默更新简历。", "建议老板先去打个狂犬疫苗。"], correct: 0, crazyIdx: 2 },
+    { cat: "领导", q: "老板让你帮忙接孩子放学。", opts: ["好的，几点去？", "找借口说没空。", "把孩子接回自己家，教他打一下午游戏。"], correct: 1, crazyIdx: 2 },
+    { cat: "技能", q: "PS怎么都抠不干净图的边缘。", opts: ["放大像素一点点修。", "羽化边缘模糊处理。", "把背景全涂黑，告诉老板这是暗黑风格。"], correct: 0, crazyIdx: 2 },
+    { cat: "薪资", q: "公司说今年效益不好，暂缓发放季度奖金。", opts: ["表示理解。", "询问大概什么时候发。", "暂缓工作，开启'暂缓上班'模式。"], correct: 1, crazyIdx: 2 },
+    { cat: "加班", q: "周六早上被电话吵醒，让你去公司开门。", opts: ["立刻起床过去。", "说自己在外地。", "把备用钥匙吞了，说钥匙在胃里，正去医院。"], correct: 1, crazyIdx: 2 },
+    { cat: "同事", q: "同事很喜欢在办公室脱鞋，味道感人。", opts: ["戴口罩。", "委婉提醒。", "在他鞋里倒点强力胶。"], correct: 1, crazyIdx: 2 },
+    { cat: "客户", q: "客户说：'感觉不对，具体的我也说不上来，你再改改。'", opts: ["引导客户说出具体需求。", "出几个差异化方案试探。", "把原图文件名改成'最终版_v18'发过去。"], correct: 0, crazyIdx: 2 },
+    { cat: "评价", q: "领导说你'太老实了，要学会圆滑'。", opts: ["谢谢指点，我会注意。", "笑笑不说话。", "立刻在地上打个滚：'是这样圆滑吗？'"], correct: 0, crazyIdx: 2 },
+    { cat: "大饼", q: "入职三年没涨薪，老板说'眼光要放长远'。", opts: ["相信公司未来。", "提离职。", "我的眼光已经到了下个世纪，那时候您还在吗？"], correct: 1, crazyIdx: 2 },
+    { cat: "领导", q: "老板发给你一篇文章：《不懂感恩的员工，注定被淘汰》。", opts: ["回复：'受教了'。", "装没看见。", "回发一篇：《不懂给钱的老板，迟早挂路灯》。"], correct: 1, crazyIdx: 2 },
+    { cat: "工作分配", q: "项目成功了，领导在庆功会上只字未提你的功劳。", opts: ["调整心态，下次注意。", "私下和同事吐槽。", "抢过话筒：'感谢领导精彩的表演，下面我来补充事实。'"], correct: 0, crazyIdx: 2 },
+    { cat: "技能", q: "由于操作失误，给全公司发了一封空白邮件。", opts: ["立刻撤回。", "发一封道歉信解释误操作。", "再发一封：'这是无字天书，聪明人才能看见内容。'"], correct: 1, crazyIdx: 2 },
+    { cat: "薪资", q: "面试时HR说：'我们是弹性薪资，上不封顶'。", opts: ["询问底薪和具体构成。", "感觉像画饼。", "那我也弹性上班，心情好就来，坏了就不来。"], correct: 0, crazyIdx: 2 },
+    { cat: "同事", q: "新来的实习生叫你'阿姨/叔叔'。", opts: ["尴尬地笑笑。", "纠正叫名字或职称。", "慈祥地摸摸头：'乖，遗产没你的份。'"], correct: 1, crazyIdx: 2 },
+    { cat: "加班", q: "法定节假日，领导问谁能自愿值班。", opts: ["如果没有安排我就来。", "沉默。", "退群保平安。"], correct: 1, crazyIdx: 2 },
+    { cat: "客户", q: "客户要求在APP里加个功能：'手机壳颜色随心情变色'。", opts: ["解释技术上无法实现。", "记录下来，反馈给产品。", "建议客户直接吃迷幻蘑菇，效果更佳。"], correct: 0, crazyIdx: 2 },
+    { cat: "团建", q: "团建聚餐，领导让你表演个才艺助兴。", opts: ["唱首歌。", "自罚三杯。", "表演'胸口碎大石'，但没有石，碎领导的桌子。"], correct: 0, crazyIdx: 2 },
+    { cat: "评价", q: "领导说：'你怎么到点就走，眼里没活？'", opts: ["工作都做完了。", "好的，我再检查一下。", "眼里有活那是阴阳眼，建议找道士看看。"], correct: 0, crazyIdx: 2 },
+    { cat: "大饼", q: "老板承诺项目做完放长假，结果项目一完马上塞新项目。", opts: ["服从安排。", "委婉提醒之前的承诺。", "当场失忆：'我是谁？我在哪？我要去医院。'"], correct: 1, crazyIdx: 2 },
+    { cat: "领导", q: "老板让你帮忙写他女儿的小学作文。", opts: ["勉为其难写一篇。", "找个网上的改改。", "写一篇关于《我的富豪爸爸如何剥削员工》的纪实文学。"], correct: 1, crazyIdx: 2 },
+    { cat: "工作分配", q: "跨部门协作，对方一直拖延不给数据。", opts: ["礼貌催促。", "抄送双方领导邮件催促。", "去他工位贴符咒：'急急如律令，数据速速来'。"], correct: 1, crazyIdx: 2 },
+    { cat: "技能", q: "不会用打印机，卡纸了。", opts: ["看说明书或叫行政。", "尝试自己把纸拽出来。", "踹打印机两脚，大喊：'把纸吐出来！'"], correct: 0, crazyIdx: 2 },
+    { cat: "薪资", q: "听说新来的应届生工资比你高倒挂了。", opts: ["调整心态，提升自己。", "准备跳槽。", "装成新员工重新面试一遍自己的岗位。"], correct: 1, crazyIdx: 2 },
+    { cat: "同事", q: "同事总是在你忙的时候找你聊八卦。", opts: ["敷衍几句继续工作。", "直说现在很忙。", "拿个本子记下来：'继续说，我正在给老板写小报告。'"], correct: 0, crazyIdx: 2 },
+    { cat: "加班", q: "今晚是平安夜，领导让你留下来陪他核对数据。", opts: ["好的，这就来。", "可以说有约会吗？", "送老板一个苹果，祝他平平安安别猝死。"], correct: 0, crazyIdx: 2 },
+    { cat: "客户", q: "客户指着你的设计说：'这不像我想象的样子'。", opts: ["请问您想象的是什么样的？", "展示设计思路。", "拿出一面镜子：'那是你想象力贫瘠，怪我咯？'"], correct: 0, crazyIdx: 2 },
+    { cat: "大饼", q: "年会上，老板说明年给大家普调薪资。", opts: ["鼓掌期待。", "半信半疑。", "录音备份，并公证处公证。"], correct: 0, crazyIdx: 2 },
+    { cat: "领导", q: "老板质疑你：'为什么别人能做，你不能做？'", opts: ["我会反思差距。", "解释客观困难。", "因为别人是别人，我是您爹（心里想），嘴上说：'我也想知道。'"], correct: 1, crazyIdx: 2 },
+    { cat: "评价", q: "被评为'年度最辛勤小蜜蜂奖'，奖品是一个水杯。", opts: ["感谢公司认可。", "苦笑收下。", "当场摔杯为号，号召大家起义。"], correct: 0, crazyIdx: 2 },
+    { cat: "工作分配", q: "领导把你调到了一个即将被裁撤的边缘部门。", opts: ["服从安排，寻找转机。", "赶紧找下家。", "就在那摆烂，当部门的钉子户，死活不搬。"], correct: 1, crazyIdx: 2 },
+    { cat: "团建", q: "周末去户外拓展，教练非要你们玩'信任背摔'。", opts: ["克服恐惧参与。", "借口腰不好不玩。", "倒下去的时候故意压死那个平时甩锅的同事。"], correct: 0, crazyIdx: 2 },
+    { cat: "技能", q: "由于网速太慢，视频会议一直卡顿。", opts: ["切换手机热点。", "关摄像头只用语音。", "假装卡住了，保持一个鬼脸十分钟不动。"], correct: 1, crazyIdx: 2 },
+    { cat: "薪资", q: "因公司避税操作，你的社保按最低基数交。", opts: ["敢怒不敢言。", "收集证据仲裁。", "那我也按最低基数工作，每天只动一根手指头。"], correct: 1, crazyIdx: 2 },
+    { cat: "同事", q: "同事借了你五百块钱，三个月了还没还。", opts: ["委婉提醒。", "当做丢了。", "每天在他工位烧香，祝他早日发财还钱。"], correct: 0, crazyIdx: 2 },
+    { cat: "加班", q: "连续通宵两天，感觉心脏有点疼。", opts: ["赶紧请假休息。", "吃点速效救心丸继续。", "立刻躺平在地，讹公司一笔工伤费。"], correct: 0, crazyIdx: 2 },
+    { cat: "客户", q: "客户问：'能不能帮我私下做个图？不走公司合同'。", opts: ["婉拒，这违规。", "看价格多少再决定。", "答应他，然后收钱把他的丑照P成表情包发全网。"], correct: 0, crazyIdx: 2 },
+    { cat: "领导", q: "老板喝醉了，半夜给你打电话哭诉创业艰难。", opts: ["安慰老板。", "静静听着。", "录音，做成鬼畜视频发B站。"], correct: 0, crazyIdx: 2 },
+    { cat: "大饼", q: "老板说：'不要把自己当打工者，要当合伙人。'", opts: ["好的，具备老板思维。", "听听就算。", "那好，合伙人，先把股份合同签一下。"], correct: 0, crazyIdx: 2 },
+    { cat: "评价", q: "你被投诉'对客户态度冷淡'。", opts: ["解释当时太忙。", "以后注意微笑。", "我是来卖艺的，不是来卖笑的。"], correct: 1, crazyIdx: 2 },
+    { cat: "工作分配", q: "领导让你带一个什么都不会还脾气大的关系户。", opts: ["耐心教导。", "只给简单活，供着。", "教他错误的流程，让他去炸领导的办公室。"], correct: 1, crazyIdx: 2 },
+    { cat: "技能", q: "在公司群吐槽老板，结果发错群了，发到了大群。", opts: ["说是朋友拿手机乱发的。", "赶紧刷屏掩盖。", "既然发了，就补充一句：'以上是我的辞职报告'。"], correct: 0, crazyIdx: 2 },
+    { cat: "团建", q: "团建大合照，领导让你蹲在最前面。", opts: ["配合拍照。", "找个理由站后排。", "蹲下，然后比个中指。"], correct: 0, crazyIdx: 2 },
+    { cat: "薪资", q: "因为迟到一分钟，全勤奖500块没了。", opts: ["认倒霉，下次早起。", "找人事求情。", "去厕所把这500块的水费和纸费赚回来。"], correct: 0, crazyIdx: 2 },
+    { cat: "同事", q: "开会时，有人放了一个巨响的屁。", opts: ["假装没听到。", "捂住鼻子。", "鼓掌：'好！这才是真正的响亮发言！'"], correct: 0, crazyIdx: 2 },
+    { cat: "加班", q: "周末你在家休息，老板让你回公司拿个快递。", opts: ["好，这就去。", "叫个同城跑腿。", "告诉老板快递里是炸弹，只有他亲自去才能拆除。"], correct: 1, crazyIdx: 2 },
+    { cat: "客户", q: "客户一直纠结字体的'气质'不够。", opts: ["换几种字体试试。", "询问具体想要什么气质。", "手写几个字拍给他：'这个够不够有气质？'"], correct: 1, crazyIdx: 2 },
+    { cat: "领导", q: "老板让你把他的车洗了。", opts: ["好的，这就去。", "委婉表示还在忙工作。", "把车洗了，顺便把车漆也'洗'掉一层。"], correct: 1, crazyIdx: 2 },
+    { cat: "大饼", q: "老板说：'这个项目做好了，你在行业的名声就打响了。'", opts: ["谢谢老板给机会。", "相比名声，我更想要奖金。", "名声能当饭吃吗？不能的话我就不吃了。"], correct: 0, crazyIdx: 2 },
+    { cat: "评价", q: "KPI没达标，领导让你写检讨。", opts: ["认真反思，写检讨。", "随便写写应付。", "写一份《关于领导领导无方的分析报告》。"], correct: 0, crazyIdx: 2 },
+    { cat: "工作分配", q: "每天都要写极其繁琐且没人看的日报。", opts: ["按模板认真写。", "复制粘贴昨天的。", "每天写一段小说连载，看什么时候被发现。"], correct: 1, crazyIdx: 2 },
+    { cat: "技能", q: "公司断网了，大家都在等。", opts: ["用手机热点继续工作。", "趁机休息一下。", "大喊：'末日来了！'然后冲出办公室。"], correct: 1, crazyIdx: 2 },
+    { cat: "薪资", q: "公司推行'降本增效'，厕纸从双层变成单层。", opts: ["自己带纸。", "无语，将就用。", "用打印纸上厕所，把堵塞马桶的账算在维修费里。"], correct: 1, crazyIdx: 2 },
+    { cat: "同事", q: "有个同事总是喜欢用你的杯子喝水。", opts: ["洗干净收起来。", "直说介意。", "假装在杯子里吐口水：'没事，我不嫌弃你，你也别嫌弃我。'"], correct: 0, crazyIdx: 2 },
+    { cat: "加班", q: "下班路上被叫回公司，结果只是为了给文件盖个章。", opts: ["无奈回去盖章。", "说明天一早盖。", "把公章挂在公司门口的狗脖子上，谁要谁拿。"], correct: 1, crazyIdx: 2 },
+    { cat: "客户", q: "客户在群里骂人，甚至上升到人身攻击。", opts: ["忍耐，安抚情绪。", "截屏保留证据。", "对骂，告诉他：'老子不干了，出来单挑！'"], correct: 1, crazyIdx: 2 },
+    { cat: "领导", q: "老板看到你桌上有零食，说：'工作时间少吃东西。'", opts: ["好的，收起来。", "解释是饿了垫一口。", "抓一把塞老板手里：'堵住嘴，别说话。'"], correct: 0, crazyIdx: 2 },
+    { cat: "大饼", q: "老板说：'我对你期望很高，才给你这么多压力。'", opts: ["谢谢老板栽培。", "压力有点太大了。", "我对您期望也很高，希望能给我个几百万压力。"], correct: 0, crazyIdx: 2 },
+    { cat: "评价", q: "被同事匿名举报'上班时间摸鱼'。", opts: ["身正不怕影子斜。", "解释工作效率高。", "承认：'对啊，我不摸鱼怎么知道你在偷窥我？'"], correct: 1, crazyIdx: 2 },
+    { cat: "工作分配", q: "领导让你策划年会节目，预算是零。", opts: ["大家自己出节目，简单搞搞。", "很难办，申请预算。", "全员上台表演'喝西北风'。"], correct: 0, crazyIdx: 2 },
+    { cat: "技能", q: "忘记了公司电脑的开机密码。", opts: ["找IT重置。", "试几个常用密码。", "在屏幕上贴个条：'此电脑已死，有事烧纸'。"], correct: 0, crazyIdx: 2 },
+    { cat: "薪资", q: "发现工资条上多了个'其他扣款'。", opts: ["去财务问清楚。", "可能是迟到扣款吧。", "去财务室门口静坐示威。"], correct: 0, crazyIdx: 2 }
+];
+
+const BUFFS = [
+    { name: "大杯拿铁", type: "hp", val: 30, desc: "HP +30", icon: "☕" },
+    { name: "换机械键盘", type: "atk", val: 8, desc: "攻击 +8", icon: "⌨️" },
+    { name: "带薪如厕", type: "heal", val: 50, desc: "回血 50", icon: "🚽" },
+    { name: "发疯才华", type: "crazy_atk", val: 15, desc: "发疯选项伤害+15%", icon: "🤡" },
+    { name: "摆烂共鸣", type: "crazy_crit", val: 10, desc: "发疯暴击率+10%", icon: "💤" },
+    { name: "情绪爆发", type: "crazy_heal", val: 5, desc: "每次发疯回5血", icon: "🔥" }
+];
+
+const ENEMIES = [
+    { name: "实习生", hp: 40, dmg: 5, emoji: "👶" },
+    { name: "甩锅侠", hp: 80, dmg: 10, emoji: "🍳" },
+    { name: "PUA主管", hp: 120, dmg: 15, emoji: "👺" },
+    { name: "画饼老板", hp: 200, dmg: 18, emoji: "👨‍💼" },
+    { name: "终极甲方", hp: 350, dmg: 25, emoji: "🦖" }
+];
+
+// 1. 敌人类型到题目分类的映射 (智能匹配)
+const ENEMY_CATS = {
+    "实习生": ["同事", "技能", "工作分配", "薪资"],
+    "甩锅侠": ["同事", "工作分配", "评价", "加班"],
+    "PUA主管": ["领导", "评价", "加班", "薪资", "团建"],
+    "画饼老板": ["领导", "大饼", "团建", "薪资", "评价"],
+    "终极甲方": ["客户", "技能", "加班"]
+};
+
+// === 2. 游戏逻辑 ===
+const Game = {
+    player: { classId: null, hp: 100, maxHp: 100, atk: 10, crit: 0, score: 0, insanity: 0 },
+    enemy: null, level: 1, currentQ: null,
+    crazyBuffs: { atk: 0, crit: 0, heal: 0 },
+    deck: [], // 牌堆
+    currentEnemyCats: [], // 当前敌人的题目偏好
+
+    init() {
+        const list = document.getElementById('class-list');
+        list.innerHTML = '';
+        CLASSES.forEach(cls => {
+            const div = document.createElement('div');
+            div.className = 'class-card' + (cls.id === 'dark' ? ' card-dark' : '');
+            div.innerHTML = `
+                <div class="class-info">
+                    <h3>${cls.name}</h3>
+                    <p>${cls.desc}</p>
+                    <p style="color:${cls.id==='dark'?'#d7bde2':'#2ecc71'}; margin-top:5px; font-size:0.8rem;">${cls.passive}</p>
+                </div>
+                <div class="class-icon">${cls.icon}</div>
+            `;
+            div.onclick = () => this.startGame(cls);
+            list.appendChild(div);
+        });
+    },
+
+    reset() {
+        document.getElementById('game-ui').style.display = 'none';
+        document.getElementById('reward-screen').style.display = 'none';
+        document.getElementById('end-screen').style.display = 'none';
+        document.getElementById('start-screen').style.display = 'flex';
+        document.getElementById('enemy-container').style.opacity = 1;
+        document.getElementById('enemy-container').classList.remove('dead-anim');
+        document.getElementById('insanity-container').classList.remove('insanity-active');
+    },
+
+    startGame(cls) {
+        this.player.classId = cls.id;
+        this.player.hp = cls.stats.hp;
+        this.player.maxHp = cls.stats.hp;
+        this.player.atk = cls.stats.atk;
+        this.player.crit = cls.stats.crit;
+        this.player.score = 0;
+        this.level = 1;
+        this.player.insanity = 0;
+        this.crazyBuffs = { atk: 0, crit: 0, heal: 0 };
+        
+        // 初始化牌堆：复制整个题库
+        this.deck = [...QUESTIONS];
+
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('game-ui').style.display = 'flex';
+        
+        if(cls.id === 'dark') {
+            document.getElementById('insanity-container').classList.add('insanity-active');
+        }
+
+        this.spawnEnemy();
+        this.updateUI();
+    },
+
+    spawnEnemy() {
+        const el = document.getElementById('enemy-container');
+        el.style.opacity = 0; 
+        el.classList.remove('dead-anim');
+
+        // 随机选择敌人 (非固定顺序)
+        const tpl = ENEMIES[Math.floor(Math.random() * ENEMIES.length)];
+        
+        const scale = 1 + (this.level * 0.25);
+        this.enemy = { 
+            name: tpl.name, emoji: tpl.emoji, 
+            hp: Math.floor(tpl.hp * scale), maxHp: Math.floor(tpl.hp * scale), 
+            dmg: Math.floor(tpl.dmg * scale) 
+        };
+
+        // 设置当前敌人的题目偏好
+        this.currentEnemyCats = ENEMY_CATS[tpl.name] || [];
+
+        this.updateUI();
+
+        setTimeout(() => {
+            el.style.opacity = 1;
+            el.style.transform = "scale(0.8)";
+            setTimeout(() => el.style.transform = "scale(1)", 200);
+        }, 50);
+
+        this.nextQuestion();
+    },
+
+    nextQuestion() {
+        if (this.deck.length === 0) {
+            this.deck = [...QUESTIONS];
+            // this.floatText("题库重置!", "#fcdab7"); // 可选提示
+        }
+        
+        // 智能筛选：优先选符合当前敌人类型的题目
+        let candidates = [];
+        if (this.currentEnemyCats.length > 0) {
+            candidates = this.deck.filter(q => this.currentEnemyCats.includes(q.cat));
+        }
+
+        // 如果没有专属题目了，或者该敌人没有定义类型，就用剩余的所有题目
+        if (candidates.length === 0) {
+            candidates = this.deck;
+        }
+
+        // 随机抽一道
+        const q = candidates[Math.floor(Math.random() * candidates.length)];
+        
+        // 从总牌堆中移除这道题 (防止重复)
+        const deckIndex = this.deck.indexOf(q);
+        if (deckIndex > -1) {
+            this.deck.splice(deckIndex, 1);
+        }
+
+        this.currentQ = q;
+        document.getElementById('q-tag').innerText = q.cat;
+        document.getElementById('q-text').innerText = q.q;
+        const optsDiv = document.getElementById('q-options');
+        optsDiv.innerHTML = '';
+        
+        q.opts.forEach((opt, idx) => {
+            const btn = document.createElement('div');
+            btn.className = 'opt-btn';
+            btn.innerText = opt;
+            btn.onclick = () => this.handleAnswer(idx);
+            optsDiv.appendChild(btn);
+        });
+        
+        document.getElementById('deck-count').innerText = this.deck.length;
+    },
+
+    handleAnswer(idx) {
+        const p = this.player;
+        const q = this.currentQ;
+        let isHit = false;
+        let dmgMult = 1;
+        let isCrazyMove = false;
+
+        if (p.classId === 'dark') {
+            if (idx === q.crazyIdx) {
+                isHit = true;
+                isCrazyMove = true;
+                dmgMult = 2.5; 
+            } else if (idx === q.correct) {
+                isHit = true;
+                dmgMult = 0.5; 
+                this.floatText("太怂了...", "#aaa");
+            }
+        } else {
+            if (idx === q.correct) {
+                isHit = true;
+            } else if (idx === q.crazyIdx) {
+                this.floatText("你疯了吗?", "#8e44ad");
+            }
+        }
+
+        if (isHit) {
+            let dmg = p.atk * dmgMult;
+            let isCrit = false;
+
+            if (isCrazyMove) {
+                p.insanity = Math.min(100, p.insanity + 15);
+                const insanityBonus = 1 + (p.insanity / 100);
+                dmg *= insanityBonus;
+                dmg *= (1 + this.crazyBuffs.atk / 100);
+                
+                let critChance = p.crit + this.crazyBuffs.crit;
+                if (Math.random() * 100 < critChance) {
+                    dmg *= 1.5;
+                    isCrit = true;
+                }
+                this.floatText(`发疯攻击!`, "#d7bde2");
+                if (this.crazyBuffs.heal > 0) this.heal(this.crazyBuffs.heal);
+            } else {
+                let critChance = p.crit;
+                if (p.classId === 'social' && (q.cat.includes('同事') || q.cat.includes('客户'))) critChance = 100;
+                if (p.classId === 'tech' && (q.cat.includes('逻辑') || q.cat.includes('技能'))) dmg *= 2;
+                if (p.classId === 'manage' && q.cat.includes('领导')) { dmg *= 1.5; this.heal(15); }
+                
+                if (Math.random() * 100 < critChance) { dmg *= 2; isCrit = true; }
+            }
+
+            this.enemy.hp -= Math.floor(dmg);
+            this.floatText(`-${Math.floor(dmg)}` + (isCrit?" 暴击!":""), "orange");
+            p.score += Math.floor(dmg * 10);
+
+        } else {
+            this.floatText("Miss", "#ccc");
+            this.takeDamage(this.enemy.dmg);
+        }
+
+        if (p.classId === 'dark' && p.insanity > 0) {
+            const selfDmg = Math.floor(p.insanity * 0.08);
+            if (selfDmg > 0) {
+                setTimeout(() => {
+                    p.hp -= selfDmg;
+                    this.floatText(`反噬 -${selfDmg}`, "#8e44ad");
+                    this.updateUI();
+                    if(p.hp<=0) this.gameOver();
+                }, 300);
+            }
+        }
+
+        this.updateUI();
+        if (p.hp <= 0) { setTimeout(() => this.gameOver(), 1000); return; }
+
+        if (this.enemy.hp <= 0) {
+            document.getElementById('enemy-container').classList.add('dead-anim');
+            this.floatText("击杀!", "#f1c40f");
+            p.score += 500;
+            setTimeout(() => this.showRewards(), 800);
+        } else {
+            if (!isHit) { 
+                setTimeout(()=>this.takeDamage(this.enemy.dmg), 200);
+            }
+            setTimeout(() => this.nextQuestion(), 800);
+        }
+    },
+
+    takeDamage(amt) {
+        if (this.player.classId === 'smooth') amt = Math.floor(amt * 0.8);
+        this.player.hp -= amt;
+        this.floatText(`HP -${amt}`, "red");
+        document.getElementById('app').style.transform = "translateX(5px)";
+        setTimeout(()=> document.getElementById('app').style.transform = "translateX(0)", 100);
+    },
+
+    heal(amt) {
+        this.player.hp = Math.min(this.player.maxHp, this.player.hp + amt);
+        this.updateUI();
+    },
+
+    showRewards() {
+        const screen = document.getElementById('reward-screen');
+        const list = document.getElementById('reward-list');
+        list.innerHTML = '';
+        let pool = [...BUFFS];
+        for(let i=0; i<3; i++) {
+            if(!pool.length) break;
+            const item = pool.splice(Math.floor(Math.random()*pool.length), 1)[0];
+            const div = document.createElement('div');
+            div.className = 'reward-card';
+            div.innerHTML = `
+                <div style="display:flex;align-items:center;">
+                    <div style="font-size:2em; margin-right:15px;">${item.icon}</div>
+                    <div><div style="color:#fcdab7;font-weight:bold;">${item.name}</div><div style="color:#999;font-size:0.8em;">${item.desc}</div></div>
+                </div>
+                <div style="color:#e94560;font-weight:bold;">选我</div>
+            `;
+            div.onclick = () => {
+                this.applyBuff(item);
+                screen.style.display = 'none';
+                this.level++;
+                this.spawnEnemy();
+            };
+            list.appendChild(div);
+        }
+        screen.style.display = 'flex';
+    },
+
+    applyBuff(b) {
+        const p = this.player;
+        if(b.type === 'atk') p.atk += b.val;
+        if(b.type === 'hp') { p.maxHp += b.val; p.hp += b.val; }
+        if(b.type === 'heal') this.heal(b.val);
+        if(b.type === 'crazy_atk') this.crazyBuffs.atk += b.val;
+        if(b.type === 'crazy_crit') this.crazyBuffs.crit += b.val;
+        if(b.type === 'crazy_heal') this.crazyBuffs.heal += b.val;
+        this.updateUI();
+    },
+
+    floatText(txt, color) {
+        const el = document.createElement('div');
+        el.className = 'dmg-text'; el.innerText = txt; el.style.color = color;
+        el.style.left = (20 + Math.random()*60) + "%"; el.style.top = "30%";
+        document.querySelector('.stage').appendChild(el);
+        setTimeout(() => el.remove(), 800);
+    },
+
+    updateUI() {
+        const p = this.player;
+        const e = this.enemy;
+        document.getElementById('ui-hp').innerText = Math.max(0, p.hp) + '/' + p.maxHp;
+        document.getElementById('ui-atk').innerText = p.atk;
+        document.getElementById('ui-level').innerText = this.level;
+        document.getElementById('ui-insanity-val').innerText = p.insanity;
+        document.getElementById('ui-insanity-fill').style.width = p.insanity + "%";
+        
+        if(e) {
+            document.getElementById('enemy-name').innerText = e.name;
+            document.getElementById('enemy-emoji').innerText = e.emoji;
+            document.getElementById('enemy-hp-text').innerText = Math.max(0, e.hp);
+            document.getElementById('enemy-hp-fill').style.width = Math.max(0, (e.hp/e.maxHp)*100) + "%";
+        }
+    },
+
+    gameOver() {
+        document.getElementById('game-ui').style.display = 'none';
+        document.getElementById('reward-screen').style.display = 'none';
+        document.getElementById('end-screen').style.display = 'block';
+        
+        const p = this.player;
+        document.getElementById('end-rank').innerText = p.score > 8000 ? "职场疯王" : "被优化了";
+        document.getElementById('end-class').innerText = CLASSES.find(c=>c.id===p.classId).name;
+        document.getElementById('end-score').innerText = p.score;
+        document.getElementById('end-level').innerText = this.level;
+        
+        if (p.classId === 'dark') {
+            document.getElementById('end-extra').style.display = 'block';
+            document.getElementById('end-insanity').innerText = p.insanity;
+        }
+    }
+};
+
+window.addEventListener('DOMContentLoaded', () => { Game.init(); });
+</script>
+</body>
+</html>
